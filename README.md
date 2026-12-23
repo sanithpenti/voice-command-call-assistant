@@ -1,42 +1,16 @@
-# Voice Command Call Assistant
+# Voice-Activated Call Assistant (Android Prototype)
 
-An intelligent Android application integrating voice command recognition, machine learning-based intent classification, and motion sensor technology to enable hands-free call management.
+Detects incoming calls and can answer by voice command when the phone is stationary.
 
-## Overview
+## Features
+- Incoming call detection (Android 12+)
+- Voice input with Android SpeechRecognizer
+- On-device TF-IDF + logistic regression intent classifier, with a rule that blocks refusals
+- Accelerometer check before answering
 
-Voice Command Call Assistant is an Android-based project designed to simplify call management through voice commands and intelligent automation.
+## Limitations
+- Work in progress; the app must be open on screen
+- Ringtone noise may affect speech recognition
 
-The system uses machine learning to identify user intent and Android motion sensors to support conditional decision-making before executing supported call-related actions.
-
-## Core Technologies
-
-- Kotlin
-- Android Studio
-- Python
-- Scikit-learn
-- Logistic Regression
-- Naive Bayes
-- Android Motion Sensors
-
-## Key Features
-
-- Voice-based call commands.
-- ML-based intent classification.
-- Unknown command detection.
-- Motion-based device state detection.
-- Conditional call automation.
-- Android application integration.
-
-## Project Goal
-
-To explore the practical integration of machine learning, voice interaction, and Android sensor technology for intelligent hands-free call management.
-
-## Developer
-
-**Sanith Penti**
-
-GitHub: [sanithpenti](https://github.com/sanithpenti)
-
-## Project Status
-
-Development and testing in progress.
+## Run
+Open in Android Studio, run on a physical phone and grant the permissions.
