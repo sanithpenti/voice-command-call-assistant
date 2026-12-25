@@ -40,7 +40,7 @@ class CallAssistService : Service(), SensorEventListener {
     private val phone = object : PhoneStateListener() {
         override fun onCallStateChanged(state: Int, number: String?) {
             if (state == TelephonyManager.CALL_STATE_RINGING) {
-                if (!ringing) { ringing = true; startSensor(); listen() }
+                if (!ringing) { ringing = true; startSensor(); main.postDelayed({ listen() }, 1500) }
             } else stopAll()
         }
     }
@@ -82,13 +82,24 @@ class CallAssistService : Service(), SensorEventListener {
     override fun onSensorChanged(e: SensorEvent) {
         val (x, y, z) = e.values
         if (abs(sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH) > 1.5f)
+        {
             lastMoved = SystemClock.elapsedRealtime()
+            if (ringing && recognizer != null) {
+                Log.d(tag, "Moving: mic off")
+                recognizer?.destroy()
+                recognizer = null
+                retry()
+            }
+        }
     }
+
+    private fun isStill() = SystemClock.elapsedRealtime() - lastMoved > 2000
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     private fun listen() {
         if (!ringing || !SpeechRecognizer.isRecognitionAvailable(this)) return
+        if (!isStill()) { retry(); return }
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(speech)
@@ -111,16 +122,19 @@ class CallAssistService : Service(), SensorEventListener {
         getSystemService(SensorManager::class.java).unregisterListener(this)
     }
 
-    private fun retry() { main.postDelayed({ listen() }, 400) }
+    private fun retry() {
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({ listen() }, 500)
+    }
 
     private val speech = object : RecognitionListener {
         override fun onResults(b: Bundle?) {
             if (!ringing) return
             val heard = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()?.lowercase()?.trim()
-            Log.d(tag, "Heard: $heard")
             val telecom = getSystemService(TelecomManager::class.java)
-            val still = SystemClock.elapsedRealtime() - lastMoved > 2000
+            val still = isStill()
+            Log.d(tag, "Heard: $heard, still: $still")
             when {
                 heard in answerCommands && still -> { telecom.acceptRingingCall(); stopAll() }
                 heard in rejectCommands && Build.VERSION.SDK_INT >= 28 -> {
